@@ -41,8 +41,8 @@ if ! command -v curl >/dev/null 2>&1; then
   exit 1
 fi
 
-if ! command -v python3 >/dev/null 2>&1; then
-  echo "python3가 필요합니다. (payload JSON 구성용)"
+if ! command -v cat >/dev/null 2>&1; then
+  echo "cat이 필요합니다."
   exit 1
 fi
 
@@ -72,13 +72,50 @@ parse_choice() {
 }
 
 create_uuid_v6() {
-  python3 - <<'PY'
-import uuid
-if hasattr(uuid, "uuid6"):
-    print(uuid.uuid6())
-else:
-    print(uuid.uuid1())
-PY
+  rand_hex() {
+    local len="$1"
+    if command -v od >/dev/null 2>&1; then
+      local bytes=$(( (len + 1) / 2 ))
+      od -An -N "$bytes" -tx1 /dev/urandom | tr -d ' \n' | cut -c1-"$len"
+    else
+      local i
+      local out=''
+      for ((i = 0; i < len; i += 1)); do
+        local nibble=$((RANDOM % 16))
+        out+=$(printf '%x' "$nibble")
+      done
+      printf '%s' "$out"
+    fi
+  }
+
+  local ts_hex seg1 seg2 seg3 seg4 seg5
+  ts_hex="$(printf '%012x' "$(date +%s)")"
+  seg1="${ts_hex:0:8}"
+  seg2="${ts_hex:8:4}"
+  seg3="6${ts_hex:12:3}"
+  seg4="$(rand_hex 4)"
+  seg5="$(rand_hex 12)"
+
+  if [[ -z "$seg4" || -z "$seg5" ]]; then
+    seg4="$(rand_hex 4)"
+    seg5="$(rand_hex 12)"
+  fi
+
+  if [[ ${#seg4} -ne 4 || ${#seg5} -ne 12 ]]; then
+    seg4="$(printf '%04x' "$((RANDOM * RANDOM + RANDOM))")"
+    seg5="$(printf '%012x' "$((RANDOM * RANDOM + RANDOM))")"
+  fi
+
+  if [[ ${#seg3} -ne 4 ]]; then
+    seg3="6000"
+  fi
+
+  if [[ ${#seg1} -ne 8 || ${#seg2} -ne 4 ]]; then
+    seg1="$(printf '%08x' "$RANDOM$RANDOM")"
+    seg2="$(printf '%04x' "$RANDOM")"
+  fi
+
+  echo "${seg1}-${seg2}-${seg3}-${seg4}-${seg5}"
 }
 
 create_created_at() {
@@ -89,6 +126,18 @@ create_created_at() {
 
 create_message_id() {
   date -u +%Y%m%d%H%M%S
+}
+
+json_escape() {
+  local text="$1"
+  text="${text//\\/\\\\}"
+  text="${text//\"/\\\"}"
+  text="${text//$'\b'/\\b}"
+  text="${text//$'\f'/\\f}"
+  text="${text//$'\n'/\\n}"
+  text="${text//$'\r'/}"
+  text="${text//$'\t'/\\t}"
+  printf '%s' "$text"
 }
 
 PROFILE=""
@@ -146,42 +195,15 @@ fi
 ID="$(create_uuid_v6)"
 CREATED_AT="$(create_created_at)"
 MESSAGE_ID="$(create_message_id)"
+RAW_QUERY="$(cat "$QUERY_FILE")"
+RAW_DATA="$(cat "$DATA_FILE")"
+QUERY="$(json_escape "$RAW_QUERY")"
+TITLE_ESC="$(json_escape "$TITLE")"
+TITLE_PREFIX_ESC="$(json_escape "$TITLE_PREFIX")"
+DATA_ESC="$(json_escape "$RAW_DATA")"
 
-PAYLOAD=$(python3 - "$ID" "$FEED_TYPE" "$TITLE" "$TITLE_PREFIX" "$CREATED_AT" "$MESSAGE_ID" "$DATA_FILE" "$QUERY_FILE" <<'PY'
-import json
-import sys
-
-id_value = sys.argv[1]
-feed_type = sys.argv[2]
-title = sys.argv[3]
-title_prefix = sys.argv[4]
-created_at = sys.argv[5]
-message_id = sys.argv[6]
-data_file = sys.argv[7]
-query_file = sys.argv[8]
-
-with open(data_file, "r", encoding="utf-8") as f:
-    data_object = json.load(f)
-
-with open(query_file, "r", encoding="utf-8") as f:
-    query = f.read().strip()
-
-payload = {
-    "query": query,
-    "variables": {
-        "id": id_value,
-        "feedType": feed_type,
-        "title": title,
-        "titlePrefix": title_prefix,
-        "data": json.dumps(data_object, ensure_ascii=False),
-        "createdAt": created_at,
-        "messageId": message_id,
-    },
-}
-
-print(json.dumps(payload, ensure_ascii=False))
-PY
-)
+PAYLOAD=$(printf '%s' \
+  "{\"query\":\"$QUERY\",\"variables\":{\"id\":\"$ID\",\"feedType\":\"$FEED_TYPE\",\"title\":\"$TITLE_ESC\",\"titlePrefix\":\"$TITLE_PREFIX_ESC\",\"data\":\"$DATA_ESC\",\"createdAt\":\"$CREATED_AT\",\"messageId\":\"$MESSAGE_ID\"}}")
 
 if [[ "$DRY_RUN" -eq 1 ]]; then
   echo "{"

@@ -4,7 +4,7 @@ AWS CLI로 Cognito developer identity 토큰을 조회한 뒤, 선택한 GraphQL
 
 ## 준비
 
-`node`, `npm`은 필요하지 않습니다.
+`node`, `npm`, `python3`은 필요하지 않습니다.
 
 필요한 것은 아래 도구와 인증 정보입니다.
 
