@@ -1,0 +1,1 @@
+mutation CreateFeed($id: String, $feedType: String, $title: String, $titlePrefix: String, $data: String!, $createdAt: AWSDateTime, $messageId: String) { createFeed(id: $id, feedType: $feedType, title: $title, titlePrefix: $titlePrefix, data: $data, createdAt: $createdAt, messageId: $messageId) { id feed_type title title_prefix data created_at excluded_roles } }
