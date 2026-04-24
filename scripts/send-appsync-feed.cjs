@@ -7,6 +7,7 @@ const { buildWeeklyConsumerInsightsVariables } = require('./request-builders/wee
 const {
   APPSYNC_ENDPOINT,
   EPIC_USERNAME,
+  AppSyncRequestError,
   getOpenIdTokenForDeveloperIdentity,
   sendRequest,
 } = require('./api-request.cjs');
@@ -60,6 +61,34 @@ function createGeneratedVariables() {
     createdAt: now.toISOString(),
     messageId: createMessageId(now),
   };
+}
+
+function isAuthError(error) {
+  if (error instanceof AppSyncRequestError) {
+    const status = error.statusCode;
+    if (status === 401 || status === 403) {
+      return true;
+    }
+  }
+
+  const parsed = error && typeof error === 'object' ? error.parsedBody : undefined;
+  const text = typeof parsed === 'string' ? parsed.toLowerCase() : '';
+  const graphErrors = Array.isArray(parsed?.errors)
+    ? parsed.errors
+        .map((item) => `${item.message || ''} ${item.errorType || ''}`.toLowerCase())
+        .join(' ')
+    : '';
+  const combined = `${text} ${graphErrors}`;
+
+  return /unauthorized|expired|invalid token|token expired|forbidden/i.test(combined);
+}
+
+async function getFreshAuth(options) {
+  const { token, identityId } = await getOpenIdTokenForDeveloperIdentity({
+    profile: options.profile,
+    region: options.region,
+  });
+  return { token, identityId };
 }
 
 async function askContinue(rl) {
@@ -119,10 +148,7 @@ async function main() {
 
   try {
     console.log('AWS CLI로 Cognito OpenID token과 IdentityId를 조회합니다...');
-    const { token, identityId } = await getOpenIdTokenForDeveloperIdentity({
-      profile: options.profile,
-      region: options.region,
-    });
+    let { token, identityId } = await getFreshAuth(options);
 
     const fixedChoice = options.choice
       ? await resolveChoice(REQUEST_CHOICES, options.choice)
@@ -132,9 +158,41 @@ async function main() {
       const choice = fixedChoice || (await resolveChoice(REQUEST_CHOICES, undefined, rl));
       const generated = createGeneratedVariables();
       const payload = buildPayload(choice, generated);
+      let result;
 
       console.log(`AppSync로 ${choice.label} feed mutation을 전송합니다...`);
-      const result = await sendRequest({ payload, token, identityId });
+      try {
+        result = await sendRequest({ payload, token, identityId });
+      } catch (error) {
+        if (isAuthError(error)) {
+          ({ token, identityId } = await getFreshAuth(options));
+          const retried = await sendRequest({ payload, token, identityId });
+          console.log(
+            JSON.stringify(
+              {
+                ok: true,
+                status: retried.status,
+                choice: choice.label,
+                id: generated.id,
+                createdAt: generated.createdAt,
+                messageId: generated.messageId,
+                identityId,
+                response: retried.body,
+                retriedAfterAuthRefresh: true,
+              },
+              null,
+              2,
+            ),
+          );
+          const continueLoop = await askContinue(rl);
+          if (!continueLoop) {
+            break;
+          }
+          continue;
+        }
+
+        throw error;
+      }
 
       console.log(
         JSON.stringify(

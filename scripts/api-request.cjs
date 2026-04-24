@@ -11,6 +11,17 @@ const IDENTITY_POOL_ID = 'ap-northeast-2:8e12a81b-45f6-49a1-aafb-4dd3e625c924';
 const DEVELOPER_LOGIN = 'vaon-appsync-dispatcher=vaon-feeds-v1-appsync-dispatcher';
 const EPIC_USERNAME = 'epic-appsync-dispatcher';
 
+class AppSyncRequestError extends Error {
+  constructor(message, options = {}) {
+    super(message);
+    this.name = 'AppSyncRequestError';
+    this.statusCode = options.statusCode;
+    this.statusMessage = options.statusMessage;
+    this.body = options.body;
+    this.parsedBody = options.parsedBody;
+  }
+}
+
 async function getOpenIdTokenForDeveloperIdentity({ profile, region }) {
   const args = [
     'cognito-identity',
@@ -89,11 +100,25 @@ async function sendRequest({ payload, token, identityId, endpoint = APPSYNC_ENDP
   if (responseText.statusCode < 200 || responseText.statusCode >= 300) {
     const bodyText =
       typeof parsedBody === 'string' ? responseText.body : JSON.stringify(parsedBody, null, 2);
-    throw new Error(`HTTP ${responseText.statusCode} ${responseText.statusMessage}\n${bodyText}`);
+    throw new AppSyncRequestError(
+      `HTTP ${responseText.statusCode} ${responseText.statusMessage}\n${bodyText}`,
+      {
+        statusCode: responseText.statusCode,
+        statusMessage: responseText.statusMessage,
+        body: responseText.body,
+        parsedBody,
+      },
+    );
   }
 
   if (parsedBody && parsedBody.errors && parsedBody.errors.length) {
-    throw new Error(`GraphQL errors:\n${JSON.stringify(parsedBody.errors, null, 2)}`);
+    const message = `GraphQL errors:\n${JSON.stringify(parsedBody.errors, null, 2)}`;
+    throw new AppSyncRequestError(message, {
+      statusCode: 200,
+      statusMessage: responseText.statusMessage,
+      body: responseText.body,
+      parsedBody,
+    });
   }
 
   return {
@@ -113,6 +138,7 @@ function parseJsonIfPossible(text) {
 module.exports = {
   APPSYNC_ENDPOINT,
   EPIC_USERNAME,
+  AppSyncRequestError,
   getOpenIdTokenForDeveloperIdentity,
   sendRequest,
 };
