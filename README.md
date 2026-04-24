@@ -34,6 +34,9 @@ npm run build:sea
 생성 결과:
 - `dist/send-appsync-feed`
 
+`pkg` 빌드 과정에서 `dist/send-appsync-feed.base`, `dist/send-appsync-feed.blob`가
+중간 산출물로 생성될 수 있지만, `build:sea` 스크립트가 종료 시 자동으로 삭제합니다.
+
 실행:
 
 ```bash
