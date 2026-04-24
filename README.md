@@ -16,6 +16,7 @@ npm install
 npm run send -- --choice 1
 npm run send -- --choice 2 --dry-run
 npm run dry-run -- --choice 1
+node scripts/send-appsync-feed.cjs --choice 1
 ```
 
 Node로 직접 실행할 때도 같은 동작을 사용합니다.
@@ -43,6 +44,9 @@ npm run build:sea
 ./dist/send-appsync-feed --choice 1
 ./send-appsync-feed.command --choice 2 --dry-run
 ```
+
+실행 후 전송이 성공하면 다음 메시지를 계속 보낼지 여부를 묻습니다.
+`y` 또는 Enter는 계속, `n`/`q`/`quit`/`exit`는 종료입니다.
 
 ## 선택지
 

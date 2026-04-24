@@ -10,7 +10,14 @@ const {
   getOpenIdTokenForDeveloperIdentity,
   sendRequest,
 } = require('./api-request.cjs');
-const { parseArgs, printHelp, resolveChoice } = require('./input-handler.cjs');
+const {
+  parseArgs,
+  printHelp,
+  resolveChoice,
+  createReadlineInterface,
+  askQuestion,
+  closeReadlineInterface,
+} = require('./input-handler.cjs');
 
 const REQUEST_CHOICES = [
   {
@@ -46,6 +53,31 @@ function createMessageId(date) {
   return `${y}${m}${d}${hh}${mm}${ss}`;
 }
 
+function createGeneratedVariables() {
+  const now = new Date();
+  return {
+    id: uuidV6(),
+    createdAt: now.toISOString(),
+    messageId: createMessageId(now),
+  };
+}
+
+async function askContinue(rl) {
+  while (true) {
+    const answer = (await askQuestion(rl, '\n다음 메시지를 계속 전송할까요? (y:계속, n/quit/q:종료, 엔터:계속): ')).trim().toLowerCase();
+
+    if (!answer || answer === 'y' || answer === 'yes' || answer === '진행') {
+      return true;
+    }
+
+    if (answer === 'n' || answer === 'no' || answer === 'q' || answer === 'quit' || answer === 'exit') {
+      return false;
+    }
+
+    console.log('유효하지 않은 입력입니다. y, n, q, 또는 엔터만 사용하세요.');
+  }
+}
+
 async function main() {
   const options = parseArgs(process.argv.slice(2));
   if (options.help) {
@@ -53,17 +85,13 @@ async function main() {
     return;
   }
 
-  const choice = await resolveChoice(REQUEST_CHOICES, options.choice);
-  const now = new Date();
-  const generated = {
-    id: uuidV6(),
-    createdAt: now.toISOString(),
-    messageId: createMessageId(now),
-  };
-
-  const payload = buildPayload(choice, generated);
+  const rl = createReadlineInterface();
 
   if (options.dryRun) {
+    const choice = await resolveChoice(REQUEST_CHOICES, options.choice, rl);
+    const generated = createGeneratedVariables();
+    const payload = buildPayload(choice, generated);
+
     console.log(
       JSON.stringify(
         {
@@ -86,34 +114,53 @@ async function main() {
         2,
       ),
     );
-    return;
+    return closeReadlineInterface(rl);
   }
 
-  console.log('AWS CLI로 Cognito OpenID token과 IdentityId를 조회합니다...');
-  const { token, identityId } = await getOpenIdTokenForDeveloperIdentity({
-    profile: options.profile,
-    region: options.region,
-  });
+  try {
+    console.log('AWS CLI로 Cognito OpenID token과 IdentityId를 조회합니다...');
+    const { token, identityId } = await getOpenIdTokenForDeveloperIdentity({
+      profile: options.profile,
+      region: options.region,
+    });
 
-  console.log(`AppSync로 ${choice.label} feed mutation을 전송합니다...`);
-  const result = await sendRequest({ payload, token, identityId });
+    const fixedChoice = options.choice
+      ? await resolveChoice(REQUEST_CHOICES, options.choice)
+      : undefined;
 
-  console.log(
-    JSON.stringify(
-      {
-        ok: true,
-        status: result.status,
-        choice: choice.label,
-        id: generated.id,
-        createdAt: generated.createdAt,
-        messageId: generated.messageId,
-        identityId,
-        response: result.body,
-      },
-      null,
-      2,
-    ),
-  );
+    while (true) {
+      const choice = fixedChoice || (await resolveChoice(REQUEST_CHOICES, undefined, rl));
+      const generated = createGeneratedVariables();
+      const payload = buildPayload(choice, generated);
+
+      console.log(`AppSync로 ${choice.label} feed mutation을 전송합니다...`);
+      const result = await sendRequest({ payload, token, identityId });
+
+      console.log(
+        JSON.stringify(
+          {
+            ok: true,
+            status: result.status,
+            choice: choice.label,
+            id: generated.id,
+            createdAt: generated.createdAt,
+            messageId: generated.messageId,
+            identityId,
+            response: result.body,
+          },
+          null,
+          2,
+        ),
+      );
+
+      const continueLoop = await askContinue(rl);
+      if (!continueLoop) {
+        break;
+      }
+    }
+  } finally {
+    closeReadlineInterface(rl);
+  }
 }
 
 main().catch((error) => {

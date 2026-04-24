@@ -12,6 +12,11 @@ Options:
       --region <name>   AWS region. Default: ${DEFAULT_AWS_REGION}
       --dry-run         Print generated request without sending it
   -h, --help            Show this help
+
+Interactive mode:
+  요청은 전송 후 계속 반복할 수 있습니다.
+  - 엔터 또는 y: 계속 전송
+  - n/q/quit/exit: 종료
 `);
 }
 
@@ -76,7 +81,23 @@ function parseArgs(argv) {
   return options;
 }
 
-async function resolveChoice(requestChoices, initialChoice) {
+function createReadlineInterface() {
+  return readline.createInterface({ input, output });
+}
+
+async function askQuestion(rl, text) {
+  return new Promise((resolve) => {
+    rl.question(text, (answer) => {
+      resolve(answer);
+    });
+  });
+}
+
+function closeReadlineInterface(rl) {
+  rl.close();
+}
+
+async function resolveChoice(requestChoices, initialChoice, rl) {
   if (initialChoice) {
     const choice = requestChoices.find((item) => item.value === initialChoice);
     if (!choice) {
@@ -85,28 +106,32 @@ async function resolveChoice(requestChoices, initialChoice) {
     return choice;
   }
 
-  const rl = readline.createInterface({ input, output });
-  try {
-    console.log('전송할 request body를 선택하세요.');
-    for (const choice of requestChoices) {
-      console.log(`${choice.value}. ${choice.label}`);
-    }
-
-    const answer = (
-      await new Promise((resolve) => {
-        rl.question(`선택 [${requestChoices.map((c) => c.value).join('/')}] : `, resolve);
-      })
-    ).trim();
-    const choice = requestChoices.find((item) => item.value === answer);
-    if (!choice) {
-      throw new Error(
-        `Invalid choice "${answer}". Use one of: ${requestChoices.map((c) => c.value).join(', ')}.`,
-      );
-    }
-
-    return choice;
-  } finally {
-    rl.close();
+  if (!rl) {
+    throw new Error('resolveChoice(): readline interface is required for interactive mode.');
   }
+
+  console.log('전송할 request body를 선택하세요.');
+  for (const choice of requestChoices) {
+    console.log(`${choice.value}. ${choice.label}`);
+  }
+
+  const answer = (await askQuestion(rl, `선택 [${requestChoices.map((c) => c.value).join('/')}]: `)).trim();
+  const choice = requestChoices.find((item) => item.value === answer);
+  if (!choice) {
+    throw new Error(
+      `Invalid choice "${answer}". Use one of: ${requestChoices.map((c) => c.value).join(', ')}.`,
+    );
+  }
+
+  return choice;
 }
-module.exports = { DEFAULT_AWS_REGION, printHelp, parseArgs, resolveChoice };
+
+module.exports = {
+  DEFAULT_AWS_REGION,
+  printHelp,
+  parseArgs,
+  createReadlineInterface,
+  closeReadlineInterface,
+  askQuestion,
+  resolveChoice,
+};
