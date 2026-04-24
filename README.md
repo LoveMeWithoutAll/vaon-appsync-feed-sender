@@ -4,13 +4,14 @@ AWS CLI로 Cognito developer identity 토큰을 조회한 뒤, 선택한 GraphQL
 
 ## 준비
 
-`node`, `npm`, `python3`은 필요하지 않습니다.
+이 도구는 단일 실행 파일 실행만으로 동작합니다.
 
 필요한 것은 아래 도구와 인증 정보입니다.
 
 - AWS CLI
 - curl
-- python3
+
+추가 실행 환경(`node`, `npm`, `python`)은 필요하지 않습니다.
 
 ## 실행
 
@@ -18,10 +19,11 @@ macOS에서 바로 실행:
 
 ```bash
 cd ~/dev/aicel/vaon-appsync-feed-sender
+chmod +x ./send-appsync-feed.command   # 최초 1회만
 ./send-appsync-feed.command --help
 ./send-appsync-feed.command --choice 1
+./send-appsync-feed.command --choice 1 --dry-run
 ./send-appsync-feed.command --choice 2 --dry-run
-./send-appsync-feed.command --choice 1 --profile your-profile --region ap-northeast-2
 ```
 
 ## 선택지
