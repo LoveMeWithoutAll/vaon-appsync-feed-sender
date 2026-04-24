@@ -1,28 +1,43 @@
 # Vaon AppSync Feed Sender
 
-AWS CLI로 Cognito developer identity 토큰을 조회한 뒤, 선택한 GraphQL `createFeed` mutation을 AppSync로 POST합니다.
+AWS CLI의 Cognito CLI 명령으로 `Token`/`IdentityId`를 조회한 뒤,
+선택한 feed `mutation` 요청을 AppSync GraphQL 엔드포인트로 전송합니다.
 
-## 준비
+## 요구 사항
 
-이 도구는 단일 실행 파일 실행만으로 동작합니다.
-
-필요한 것은 아래 도구와 인증 정보입니다.
-
+- Node.js 20+
 - AWS CLI
-- curl
 
-추가 실행 환경(`node`, `npm`, `python`)은 필요하지 않습니다.
-
-## 실행
-
-macOS에서 바로 실행:
+## 실행(개발 모드)
 
 ```bash
 cd ~/dev/aicel/vaon-appsync-feed-sender
-chmod +x ./send-appsync-feed.command   # 최초 1회만
-./send-appsync-feed.command --help
-./send-appsync-feed.command --choice 1
-./send-appsync-feed.command --choice 1 --dry-run
+npm install
+npm run send -- --choice 1
+npm run send -- --choice 2 --dry-run
+npm run dry-run -- --choice 1
+```
+
+Node로 직접 실행할 때도 같은 동작을 사용합니다.
+
+## 단일 실행 파일 생성 (single executable)
+
+빌드 스텝(`npm run build:sea`)에서 macOS 전용 단일 실행 파일을 생성합니다.
+실행할 때는 Node.js 런타임 설치가 필요 없습니다.
+
+```bash
+cd ~/dev/aicel/vaon-appsync-feed-sender
+npm install
+npm run build:sea
+```
+
+생성 결과:
+- `dist/send-appsync-feed`
+
+실행:
+
+```bash
+./dist/send-appsync-feed --choice 1
 ./send-appsync-feed.command --choice 2 --dry-run
 ```
 
@@ -31,7 +46,8 @@ chmod +x ./send-appsync-feed.command   # 최초 1회만
 1. 장중 시황
 2. 주간 소비자 인사이트
 
-## 생성 변수 형식
+## 생성되는 변수
 
-- `createdAt`: `2026-04-07T15:04:17.200Z` 형식의 ISO UTC timestamp
-- `messageId`: `20260406900595` 형식의 14자리 문자열 (`YYYYMMDDHHMMSS`)
+- `id`: `uuidv6()`
+- `createdAt`: `2026-04-07T15:04:17.200Z` 형태의 ISO UTC 문자열
+- `messageId`: `YYYYMMDDHHMMSS` 형식 문자열(14자리)

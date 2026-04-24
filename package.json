@@ -1,0 +1,26 @@
+{
+  "name": "vaon-appsync-feed-sender",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "CLI script for sending selected Vaon feed mutations to AWS AppSync.",
+  "scripts": {
+    "send": "node scripts/send-appsync-feed.cjs",
+    "dry-run": "node scripts/send-appsync-feed.cjs --dry-run",
+    "build:sea": "node scripts/build-executable.mjs",
+    "build:sea:x64": "node scripts/build-executable.mjs x64",
+    "build:sea:arm64": "node scripts/build-executable.mjs arm64"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "devDependencies": {
+    "pkg": "^5.8.1"
+  },
+  "pkg": {
+    "scripts": [
+      "scripts/**/*.cjs",
+      "scripts/send-appsync-feed.cjs"
+    ]
+  }
+}
