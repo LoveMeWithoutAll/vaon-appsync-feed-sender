@@ -3,7 +3,7 @@ function buildAnalystReportTargetPriceChangeVariables({ id, createdAt, messageId
     id,
     feedType: 'ANALYST_REPORT_TARGET_PRICE_CHANGE',
     title: '오늘의 목표주가 상향 하향 리포트',
-    titlePrefix: '리서치 요약',
+    titlePrefix: '리서치 요약 test',
     data: JSON.stringify({
       upgradedReports: [
         {

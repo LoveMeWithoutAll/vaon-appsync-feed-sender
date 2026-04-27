@@ -3,7 +3,7 @@ function buildAnalystReportIndepthVariables({ id, createdAt, messageId }) {
     id,
     feedType: 'ANALYST_REPORT_INDEPTH',
     title: '오늘의 인뎁스 리포트',
-    titlePrefix: '리서치 요약',
+    titlePrefix: '리서치 요약 test',
     data: JSON.stringify({
       reports: [
         {
