@@ -1,0 +1,68 @@
+function buildAnalystReportIndepthVariables({ id, createdAt, messageId }) {
+  return {
+    id,
+    feedType: 'ANALYST_REPORT_INDEPTH',
+    title: '오늘의 인뎁스 리포트',
+    titlePrefix: '리서치 요약',
+    data: JSON.stringify({
+      reports: [
+        {
+          companyName: 'OCI홀딩스',
+          companyCode: 'A010060',
+          region: 'KOREA',
+          nationalCode: null,
+          reportTypes: ['COMPANY'],
+          reportId: '151e2a81-8df8-44fc-9aca-fb8427814f05',
+          reportTitle: '[기업] 심층분석 포함',
+          analysts: ['김회재'],
+          contributor: '대신증권',
+          publishedDate: '2026-04-14',
+          pageCount: 9,
+        },
+        {
+          companyName: null,
+          companyCode: null,
+          region: 'KOREA',
+          nationalCode: null,
+          reportTypes: ['INDUSTRY'],
+          reportId: 'd047e0bd-396c-44ae-a08d-a70e862f938b',
+          reportTitle: '[산업] 분석개시 포함',
+          analysts: ['김민규'],
+          contributor: 'KB증권',
+          publishedDate: '2026-04-14',
+          pageCount: 8,
+        },
+        {
+          companyName: null,
+          companyCode: null,
+          region: 'KOREA',
+          nationalCode: null,
+          reportTypes: ['INDUSTRY'],
+          reportId: '23804f37-4b9f-410a-beb8-4373eb4e2a8a',
+          reportTitle: '[산업] 심층분석 포함',
+          analysts: ['김세환'],
+          contributor: 'KB증권',
+          publishedDate: '2026-04-14',
+          pageCount: 9,
+        },
+        {
+          companyName: null,
+          companyCode: null,
+          region: 'KOREA',
+          nationalCode: null,
+          reportTypes: ['INDUSTRY'],
+          reportId: '97e51279-9f9f-470e-ab9a-b41be0e076aa',
+          reportTitle: '[산업] 분석재개 포함',
+          analysts: ['김도현'],
+          contributor: '키움증권',
+          publishedDate: '2026-04-14',
+          pageCount: 8,
+        },
+      ],
+    }),
+    createdAt,
+    messageId,
+  };
+}
+
+module.exports = { buildAnalystReportIndepthVariables };
