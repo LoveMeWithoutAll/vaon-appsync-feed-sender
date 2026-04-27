@@ -3,7 +3,7 @@
 
 const { uuidV6 } = require('./uuid-v6.cjs');
 const { buildMarketMidVariables } = require('./request-builders/market-mid-variables.cjs');
-const { buildWeeklyConsumerInsightsVariables } = require('./request-builders/weekly-consumer-insights-variables.cjs');
+const { buildAnalystReportTargetPriceChangeVariables } = require('./request-builders/analyst-report-target-price-change-variables.cjs');
 const {
   APPSYNC_ENDPOINT,
   EPIC_USERNAME,
@@ -28,8 +28,8 @@ const REQUEST_CHOICES = [
   },
   {
     value: '2',
-    label: '주간 소비자 인사이트',
-    buildVariables: buildWeeklyConsumerInsightsVariables,
+    label: '목표주가 상향 하향 리포트',
+    buildVariables: buildAnalystReportTargetPriceChangeVariables,
   },
 ];
 
