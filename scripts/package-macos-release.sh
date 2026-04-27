@@ -59,11 +59,13 @@ Vaon AppSync Feed Sender
 
 선택지:
 1: 장중 시황
-2: 주간 소비자 인사이트
+2: 목표주가 상향 하향 리포트
+3: 오늘의 인뎁스 리포트
 
 테스트:
 ./send-appsync-feed --choice 1 --dry-run
 ./send-appsync-feed --choice 2 --dry-run
+./send-appsync-feed --choice 3 --dry-run
 EOF
 
 chmod +x "${PKG_DIR}/${DEFAULT_BIN_NAME}"
