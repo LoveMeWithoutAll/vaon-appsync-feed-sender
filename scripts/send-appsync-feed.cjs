@@ -5,6 +5,7 @@ const { uuidV6 } = require('./uuid-v6.cjs');
 const { buildMarketMidVariables } = require('./request-builders/market-mid-variables.cjs');
 const { buildAnalystReportTargetPriceChangeVariables } = require('./request-builders/analyst-report-target-price-change-variables.cjs');
 const { buildAnalystReportIndepthVariables } = require('./request-builders/analyst-report-indepth-variables.cjs');
+const { buildAwakeFilingsVariables } = require('./request-builders/awake-filings-variables.cjs');
 const {
   APPSYNC_ENDPOINT,
   EPIC_USERNAME,
@@ -36,6 +37,11 @@ const REQUEST_CHOICES = [
     value: '3',
     label: '오늘의 인뎁스 리포트',
     buildVariables: buildAnalystReportIndepthVariables,
+  },
+  {
+    value: '4',
+    label: '공시',
+    buildVariables: buildAwakeFilingsVariables,
   },
 ];
 
