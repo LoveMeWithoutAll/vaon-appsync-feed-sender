@@ -6,6 +6,7 @@ const { buildMarketMidVariables } = require('./request-builders/market-mid-varia
 const { buildAnalystReportTargetPriceChangeVariables } = require('./request-builders/analyst-report-target-price-change-variables.cjs');
 const { buildAnalystReportIndepthVariables } = require('./request-builders/analyst-report-indepth-variables.cjs');
 const { buildAwakeFilingsVariables } = require('./request-builders/awake-filings-variables.cjs');
+const { buildMarketCloseVariables } = require('./request-builders/market-close-variables.cjs');
 const {
   APPSYNC_ENDPOINT,
   EPIC_USERNAME,
@@ -42,6 +43,11 @@ const REQUEST_CHOICES = [
     value: '4',
     label: '공시',
     buildVariables: buildAwakeFilingsVariables,
+  },
+  {
+    value: '5',
+    label: '장마감 시황',
+    buildVariables: buildMarketCloseVariables,
   },
 ];
 
