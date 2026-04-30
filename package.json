@@ -7,21 +7,16 @@
   "scripts": {
     "send": "node scripts/send-appsync-feed.cjs",
     "dry-run": "node scripts/send-appsync-feed.cjs --dry-run",
-    "build:sea": "node scripts/build-executable.mjs && node scripts/cleanup-sea-artifacts.mjs dist/send-appsync-feed.base dist/send-appsync-feed.blob",
-    "build:sea:x64": "node scripts/build-executable.mjs x64 && node scripts/cleanup-sea-artifacts.mjs dist/send-appsync-feed.base dist/send-appsync-feed.blob",
-    "build:sea:arm64": "node scripts/build-executable.mjs arm64 && node scripts/cleanup-sea-artifacts.mjs dist/send-appsync-feed.base dist/send-appsync-feed.blob",
+    "build:sea": "node scripts/build-executable.mjs",
+    "build:sea:x64": "node scripts/build-executable.mjs x64",
+    "build:sea:arm64": "node scripts/build-executable.mjs arm64",
     "release": "npm run build:sea && bash scripts/package-macos-release.sh"
   },
   "engines": {
     "node": ">=20"
   },
   "devDependencies": {
-    "pkg": "^5.8.1"
-  },
-  "pkg": {
-    "scripts": [
-      "scripts/**/*.cjs",
-      "scripts/send-appsync-feed.cjs"
-    ]
+    "esbuild": "^0.28.0",
+    "postject": "^1.0.0-alpha.6"
   }
 }
