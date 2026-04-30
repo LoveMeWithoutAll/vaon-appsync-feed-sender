@@ -32,7 +32,7 @@ Authentication uses the user's local AWS CLI (`aws cognito-identity get-open-id-
 
 ## Architecture
 
-This is a CommonJS Node CLI (`type: "module"` in package.json applies only to the `.mjs` build scripts; runtime entrypoints are `.cjs` so `pkg` can bundle them).
+This is a CommonJS Node CLI (`type: "module"` in package.json applies only to the `.mjs` build scripts; runtime entrypoints are `.cjs` and get bundled into a single file by esbuild).
 
 ### Runtime flow
 
@@ -59,6 +59,15 @@ Conventions used by the existing builders (follow them for new ones):
 
 ### Build / packaging
 
-`scripts/build-executable.mjs` invokes `pkg` with target `node18-macos-<arch>` to produce `dist/send-appsync-feed`. The `pkg.scripts` glob in `package.json` (`scripts/**/*.cjs`) is what makes the request-builder modules get bundled — new `.cjs` files under `scripts/` are picked up automatically; other extensions are not. `scripts/cleanup-sea-artifacts.mjs` removes the SEA intermediate `.base`/`.blob` files after the build.
+`scripts/build-executable.mjs` produces `dist/send-appsync-feed` using Node's built-in Single Executable Application (SEA) — no `pkg` dependency. Pipeline:
+1. Auto-downloads the official Node v24.15.0 macOS binary into `.node-cache/` on first run (gitignored, ~50MB per arch).
+2. esbuild bundles `scripts/send-appsync-feed.cjs` and all `require()`d modules into `dist/send-appsync-feed.bundle.cjs` (~175KB).
+3. Generates a SEA blob via `node --experimental-sea-config`.
+4. Copies the cached Node 24 binary, strips its codesign signature, injects the blob with `postject`, and re-signs with an ad-hoc signature.
+5. Cleans up the bundle/blob/config intermediates, leaving only the final `dist/send-appsync-feed` (~119MB).
+
+Critical constraint: the Node binary used to **generate** the SEA blob and the binary used as the **container** must be the exact same version, otherwise startup fails with `v8::ToLocalChecked Empty MaybeLocal`. The script enforces this by using only the cached `.node-cache/node-v<VERSION>-darwin-<arch>/bin/node` for both steps.
+
+The `disableExperimentalSEAWarning: true` flag in the SEA config suppresses the experimental warning at runtime — this flag works on Node 24 but triggers a V8 fatal error on Node 22. Do not downgrade.
 
 `scripts/package-macos-release.sh` (run via `npm run release`) copies the binary into `releases/vaon-appsync-feed-macos-<timestamp>/`, generates `send-appsync-feed.command`, `quick-start.command` (which runs `xattr -dr com.apple.quarantine`), and `README-USER.txt`, then zips the folder. The user-facing choice list inside `README-USER.txt` is hardcoded — update it when adding a new choice.
